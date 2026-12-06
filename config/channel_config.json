@@ -1,0 +1,40 @@
+{
+  "video_type": "gta6_stream_edit",
+  "videos_per_day": 3,
+  "publish_mode": "scheduled",
+  "timezone_offset_hours": 6,
+  "publish_slots": [
+    "07:00",
+    "14:00",
+    "19:00"
+  ],
+  "voice_name": "en-US-ChristopherNeural",
+  "voice_rate": "+10%",
+  "target_duration_seconds": 42,
+  "custom_topic": "",
+  "channel_niche": "GTA 6 & Gaming",
+  "streamer_queries": [
+    "ishowspeed gta 6",
+    "kaicenat gta 6",
+    "xqc gta 6 reaction",
+    "caseoh gta 6",
+    "gta 6 streamer reaction"
+  ],
+  "gameplay_queries": [
+    "gta 6 gameplay no commentary",
+    "gta 6 vice city free roam gameplay",
+    "gta 6 lucia jason cutscene gameplay"
+  ],
+  "entertainment_queries": [
+    "classic cinema silent film chase",
+    "retro hollywood behind the scenes film",
+    "theater stage lights performance"
+  ],
+  "wildlife_queries": [
+    "Panthera leo lion Serengeti",
+    "Panthera tigris Bengal tiger",
+    "Acinonyx jubatus cheetah hunting",
+    "Haliaeetus leucocephalus bald eagle",
+    "Carcharodon carcharias great white shark"
+  ]
+}

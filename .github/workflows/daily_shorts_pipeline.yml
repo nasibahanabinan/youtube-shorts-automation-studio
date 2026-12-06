@@ -1,0 +1,110 @@
+name: Autonomous Multi-Mode YouTube Shorts Pipeline
+
+on:
+  schedule:
+    # Default: 23:00 UTC (05:00 AM UTC+6) -> builds daily Shorts before morning publish slots
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+    inputs:
+      video_type:
+        description: "Video Editing Mode"
+        type: choice
+        required: true
+        default: "gta6_stream_edit"
+        options:
+          - gta6_stream_edit
+          - game_exploration
+          - entertainment_explainer
+          - wildlife_predator
+          - custom_footage_explainer
+      count:
+        description: "Number of Shorts to produce"
+        required: true
+        default: "3"
+      publish_mode:
+        description: "Publish Mode (scheduled = use slots | direct_public = publish immediately)"
+        type: choice
+        required: true
+        default: "scheduled"
+        options:
+          - scheduled
+          - direct_public
+          - first_now_rest_scheduled
+      publish_slots:
+        description: "Comma-separated 24h publish times (leave empty to use config/channel_config.json)"
+        required: false
+        default: ""
+      timezone_offset_hours:
+        description: "UTC timezone offset (e.g. 6 for BST, -5 for EST, 0 for UTC; empty = config)"
+        required: false
+        default: ""
+      custom_topic:
+        description: "Optional topic override (great for custom_footage_explainer or entertainment)"
+        required: false
+        default: ""
+
+concurrency:
+  group: shorts-studio-pipeline
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  produce-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu fonts-liberation
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Produce, validate, and publish YouTube Short(s)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_CHANNEL_ID: ${{ secrets.YT_CHANNEL_ID }}
+          YT_COOKIES_B64: ${{ secrets.YT_COOKIES_B64 }}
+          CUSTOM_FOOTAGE_SOURCES: ${{ secrets.CUSTOM_FOOTAGE_SOURCES }}
+          VIDEO_TYPE: ${{ github.event.inputs.video_type }}
+          VIDEOS_PER_DAY: ${{ github.event.inputs.count }}
+          PUBLISH_MODE: ${{ github.event.inputs.publish_mode }}
+          PUBLISH_SLOTS: ${{ github.event.inputs.publish_slots }}
+          TIMEZONE_OFFSET_HOURS: ${{ github.event.inputs.timezone_offset_hours }}
+          CUSTOM_TOPIC: ${{ github.event.inputs.custom_topic }}
+        run: |
+          set -o pipefail
+          python -u run_daily_pipeline.py 2>&1 | tee pipeline.log
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorts-studio-run-logs
+          path: pipeline.log
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Save pipeline state
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "shorts-studio-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add state/
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update pipeline state [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No pipeline state changes to save."
+          fi

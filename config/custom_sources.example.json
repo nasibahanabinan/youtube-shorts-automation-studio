@@ -1,0 +1,12 @@
+{
+  "comment": "Optional: use this with video_type='custom_footage_explainer' or set CUSTOM_FOOTAGE_SOURCES in GitHub Secrets",
+  "sources": [
+    {
+      "id": "example_clip_1",
+      "title": "Example Creative Commons Footage",
+      "url": "https://commons.wikimedia.org/wiki/File:Airboating_in_the_Everglades,_Florida,_USA_-_20130831.webm",
+      "topic_hint": "High-speed airboat ride through the wild Florida Everglades",
+      "rights_confirmed": true
+    }
+  ]
+}
